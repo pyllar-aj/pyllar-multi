@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -98,6 +99,15 @@ private val END_USES = listOf(
     "consumerDurablePurchase" to "Appliance or gadget", "other" to "Other"
 )
 
+/** Capitalizes a leading letter on text input and ignores leading whitespace or comma. */
+internal fun capitalizeFirstChar(newValue: String, currentValue: String): String {
+    if (newValue.isEmpty()) return ""
+    val trimmed = newValue.trimStart()
+    if (trimmed.isEmpty()) return currentValue
+    if (trimmed[0] == ',' && newValue.length >= currentValue.length) return currentValue
+    return trimmed.replaceFirstChar { it.uppercaseChar() }
+}
+
 /** Returns an error message for the field, or null when it is valid. */
 private fun requiredError(value: String) = if (value.isBlank()) "Required" else null
 
@@ -123,8 +133,8 @@ private fun stepErrors(step: Int, v: LoanFormValues): Map<String, String> {
             e["state"] = requiredError(v.state)
         }
         2 -> {
+            e["companyName"] = requiredError(v.companyName)
             if (v.employmentType == "SALARIED") {
-                e["companyName"] = requiredError(v.companyName)
                 e["officialEmail"] = patternError(v.officialEmail, EMAIL_RE, "Enter a valid work email")
             }
             e["income"] = patternError(v.income, INCOME_RE, "Enter your income")
@@ -256,20 +266,45 @@ fun LoanApplicationScreen(
                             }
                         }
                         1 -> {
-                            TextInput("Address line 1", v.addressL1, "12 MG Road", errors["addressL1"]) { x -> viewModel.update { it.copy(addressL1 = x) } }
-                            TextInput("Address line 2", v.addressL2, "Near Clock Tower", errors["addressL2"]) { x -> viewModel.update { it.copy(addressL2 = x) } }
+                            TextInput(
+                                "Address line 1", v.addressL1, "12 MG Road", errors["addressL1"],
+                                keyboard = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Sentences
+                            ) { x ->
+                                viewModel.update { it.copy(addressL1 = capitalizeFirstChar(x, it.addressL1)) }
+                            }
+                            TextInput(
+                                "Address line 2", v.addressL2, "Near Clock Tower", errors["addressL2"],
+                                keyboard = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Sentences
+                            ) { x ->
+                                viewModel.update { it.copy(addressL2 = capitalizeFirstChar(x, it.addressL2)) }
+                            }
                             TextInput("Pincode", v.pincode, "360001", errors["pincode"], maxLen = 6, keyboard = KeyboardType.Number) { x ->
                                 viewModel.update { it.copy(pincode = x.filter(Char::isDigit)) }
                             }
-                            TextInput("City", v.city, "Rajkot", errors["city"]) { x -> viewModel.update { it.copy(city = x) } }
-                            TextInput("State", v.state, "Gujarat", errors["state"]) { x -> viewModel.update { it.copy(state = x) } }
+                            TextInput(
+                                "City", v.city, "Rajkot", errors["city"],
+                                keyboard = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Words
+                            ) { x ->
+                                viewModel.update { it.copy(city = capitalizeFirstChar(x, it.city)) }
+                            }
+                            TextInput(
+                                "State", v.state, "Gujarat", errors["state"],
+                                keyboard = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Words
+                            ) { x ->
+                                viewModel.update { it.copy(state = capitalizeFirstChar(x, it.state)) }
+                            }
                         }
                         2 -> {
                             Chips("Employment type", listOf("SALARIED" to "Salaried", "SELF_EMPLOYED" to "Self-employed"), v.employmentType) { x ->
                                 viewModel.update { it.copy(employmentType = x) }
                             }
+                            TextInput(
+                                "Company name", v.companyName, "Acme Pvt. Ltd.", errors["companyName"],
+                                keyboard = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Words
+                            ) { x ->
+                                viewModel.update { it.copy(companyName = capitalizeFirstChar(x, it.companyName)) }
+                            }
                             if (v.employmentType == "SALARIED") {
-                                TextInput("Company name", v.companyName, "Acme Pvt. Ltd.", errors["companyName"]) { x -> viewModel.update { it.copy(companyName = x) } }
                                 TextInput("Official email", v.officialEmail, "john@acme.com", errors["officialEmail"], keyboard = KeyboardType.Email) { x ->
                                     viewModel.update { it.copy(officialEmail = x) }
                                 }
@@ -390,6 +425,7 @@ private fun TextInput(
     prefix: String = "",
     maxLen: Int = 100,
     keyboard: KeyboardType = KeyboardType.Text,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     letterSpacing: androidx.compose.ui.unit.TextUnit = 0.sp,
     onChange: (String) -> Unit
 ) {
@@ -416,7 +452,7 @@ private fun TextInput(
                     value = value,
                     onValueChange = { if (it.length <= maxLen) onChange(it) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboard, capitalization = capitalization),
                     textStyle = TextStyle(
                         fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Brown, letterSpacing = letterSpacing
                     ),

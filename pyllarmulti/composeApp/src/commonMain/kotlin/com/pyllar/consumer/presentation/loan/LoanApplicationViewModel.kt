@@ -110,6 +110,7 @@ class LoanApplicationViewModel(
                 if (result !is Resource.Success) return@collect
                 val data = result.data?.data ?: return@collect
                 fun text(key: String) = (data[key] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+                fun capitalizedText(key: String) = text(key)?.let { capitalizeFirstChar(it, it) } ?: ""
                 _uiState.value = _uiState.value.let { state ->
                     val v = state.values
                     state.copy(
@@ -120,11 +121,11 @@ class LoanApplicationViewModel(
                             contactNumber = v.contactNumber.ifBlank { text("contactNumber") ?: "" },
                             email = v.email.ifBlank { text("email") ?: "" },
                             pincode = v.pincode.ifBlank { text("pincode") ?: "" },
-                            city = v.city.ifBlank { text("city") ?: "" },
-                            state = v.state.ifBlank { text("state") ?: "" },
-                            addressL1 = v.addressL1.ifBlank { text("addressL1") ?: "" },
-                            addressL2 = v.addressL2.ifBlank { text("addressL2") ?: "" },
-                            companyName = v.companyName.ifBlank { text("companyName") ?: "" },
+                            city = v.city.ifBlank { capitalizedText("city") },
+                            state = v.state.ifBlank { capitalizedText("state") },
+                            addressL1 = v.addressL1.ifBlank { capitalizedText("addressL1") },
+                            addressL2 = v.addressL2.ifBlank { capitalizedText("addressL2") },
+                            companyName = v.companyName.ifBlank { capitalizedText("companyName") },
                             officialEmail = v.officialEmail.ifBlank { text("officialEmail") ?: "" },
                             income = v.income.ifBlank { text("income") ?: "" },
                             // These two have defaults, so they can't be told apart from user input; the prefill lands
@@ -163,7 +164,7 @@ class LoanApplicationViewModel(
                 state = v.state.trim(), addressL1 = v.addressL1.trim(), addressL2 = v.addressL2.trim(),
                 employmentType = v.employmentType, income = v.income.toLongOrNull() ?: 0L,
                 incomeType = v.incomeType,
-                companyName = if (salaried) v.companyName.trim() else null,
+                companyName = v.companyName.trim(),
                 officialEmail = if (salaried) v.officialEmail.trim() else null,
                 endUse = v.endUse, bureauConsent = true
             )
