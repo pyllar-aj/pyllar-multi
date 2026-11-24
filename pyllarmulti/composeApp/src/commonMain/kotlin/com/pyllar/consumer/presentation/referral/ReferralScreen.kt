@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +56,9 @@ import androidx.compose.foundation.text.ClickableText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.pyllar.consumer.platform.PlatformImage
 import com.pyllar.consumer.platform.PlatformActions
 import com.pyllar.consumer.analytics.PlatformAnalyticsLogger
 import org.jetbrains.compose.resources.painterResource
@@ -99,8 +103,8 @@ fun ReferralScreen(
     userId: String,
     uiState: ReferralUiState,
     onBackClick: () -> Unit,
-    onShareClick: () -> Unit = {},
-    onWhatsAppShareClick: () -> Unit = {},
+    onShareClick: (ByteArray?) -> Unit = {},
+    onWhatsAppShareClick: (ByteArray?) -> Unit = {},
     onWithdrawClick: (Int) -> Unit = {},
     onDismissSuccessMessage: () -> Unit = {},
     onDismissErrorMessage: () -> Unit = {},
@@ -108,6 +112,8 @@ fun ReferralScreen(
 ) {
     val clipboardManager = LocalClipboardManager.current
     val platformActions: PlatformActions = koinInject()
+    val coroutineScope = rememberCoroutineScope()
+    var shareCardCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     var showExplainerSheet by remember { mutableStateOf(false) }
     var showWithdrawConfirmSheet by remember { mutableStateOf(false) }
@@ -325,6 +331,9 @@ fun ReferralScreen(
                                 onCopyClick = { code ->
                                     PlatformAnalyticsLogger.logEvent("referral_code_copied", mapOf("code" to code))
                                     showCopiedToast = true
+                                },
+                                onCardCoordinatesChanged = { coords ->
+                                    shareCardCoordinates = coords
                                 }
                             )
                         }
@@ -389,7 +398,10 @@ fun ReferralScreen(
                         Button(
                             onClick = {
                                 PlatformAnalyticsLogger.logEvent("referral_share_tapped", mapOf("channel" to "general"))
-                                onShareClick()
+                                coroutineScope.launch {
+                                    val bytes = shareCardCoordinates?.let { PlatformImage.captureToPng(it) }
+                                    onShareClick(bytes)
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
@@ -1537,13 +1549,16 @@ fun ShareLinkBox(
     accentGoldLight: Color,
     textDark: Color,
     textGray: Color,
-    onShareClick: () -> Unit = {},
-    onWhatsAppShareClick: () -> Unit = {},
+    onShareClick: (ByteArray?) -> Unit = {},
+    onWhatsAppShareClick: (ByteArray?) -> Unit = {},
     shareUrl: String = "",
     shareMessage: String = "",
-    onCopyClick: (String) -> Unit = {}
+    onCopyClick: (String) -> Unit = {},
+    onCardCoordinatesChanged: (LayoutCoordinates) -> Unit = {}
 ) {
     val clipboardManager = LocalClipboardManager.current
+    val coroutineScope = rememberCoroutineScope()
+    var localCardCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val linkText = shareUrl.ifBlank { "pyllar.in/refer?code=$referralCode" }
 
     Card(
@@ -1634,6 +1649,23 @@ fun ShareLinkBox(
                 }
             }
 
+            // Visual Referral Share Card Preview
+            ReferralShareCard(
+                referralCode = referralCode,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { coordinates ->
+                        localCardCoordinates = coordinates
+                        onCardCoordinatesChanged(coordinates)
+                    },
+                onClick = {
+                    coroutineScope.launch {
+                        val bytes = localCardCoordinates?.let { PlatformImage.captureToPng(it) }
+                        onShareClick(bytes)
+                    }
+                }
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1641,7 +1673,10 @@ fun ShareLinkBox(
                 Button(
                     onClick = {
                         PlatformAnalyticsLogger.logEvent("referral_share_tapped", mapOf("channel" to "whatsapp"))
-                        onWhatsAppShareClick()
+                        coroutineScope.launch {
+                            val bytes = localCardCoordinates?.let { PlatformImage.captureToPng(it) }
+                            onWhatsAppShareClick(bytes)
+                        }
                     },
                     modifier = Modifier.weight(1.5f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)), 
@@ -1658,7 +1693,10 @@ fun ShareLinkBox(
                 OutlinedButton(
                     onClick = {
                         PlatformAnalyticsLogger.logEvent("referral_share_tapped", mapOf("channel" to "general"))
-                        onShareClick()
+                        coroutineScope.launch {
+                            val bytes = localCardCoordinates?.let { PlatformImage.captureToPng(it) }
+                            onShareClick(bytes)
+                        }
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),

@@ -82,6 +82,80 @@ class AndroidPlatformActions(private val context: Context) : PlatformActions {
         }
     }
 
+    override fun shareImage(imageBytes: ByteArray, text: String?, title: String) {
+        if (imageBytes.isEmpty()) {
+            if (!text.isNullOrBlank()) {
+                shareText(text, title)
+            }
+            return
+        }
+        try {
+            val imagesDir = java.io.File(context.cacheDir, "images").apply { mkdirs() }
+            val imageFile = java.io.File(imagesDir, "referral_card_${System.currentTimeMillis()}.png")
+            imageFile.writeBytes(imageBytes)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                imageFile
+            )
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                if (!text.isNullOrBlank()) {
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(Intent.createChooser(shareIntent, title).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (e: Exception) {
+            Log.e("AndroidPlatformActions", "Failed to share image", e)
+            if (!text.isNullOrBlank()) {
+                shareText(text, title)
+            }
+        }
+    }
+
+    override fun shareImageToWhatsApp(imageBytes: ByteArray, message: String) {
+        if (imageBytes.isEmpty()) {
+            openWhatsApp("", message)
+            return
+        }
+        try {
+            val imagesDir = java.io.File(context.cacheDir, "images").apply { mkdirs() }
+            val imageFile = java.io.File(imagesDir, "referral_card_${System.currentTimeMillis()}.png")
+            imageFile.writeBytes(imageBytes)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                imageFile
+            )
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_TEXT, message)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                setPackage("com.whatsapp")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                context.startActivity(shareIntent)
+            } catch (e: Exception) {
+                try {
+                    shareIntent.setPackage("com.whatsapp.w4b") // WhatsApp Business fallback
+                    context.startActivity(shareIntent)
+                } catch (ex: Exception) {
+                    shareImage(imageBytes, message, "Share with WhatsApp")
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("AndroidPlatformActions", "Failed to share image to WhatsApp", e)
+            openWhatsApp("", message)
+        }
+    }
+
     override fun openWhatsApp(phoneNumber: String, message: String) {
         val encodedMessage = Uri.encode(message)
         val whatsappUrl = "https://wa.me/$phoneNumber?text=$encodedMessage"

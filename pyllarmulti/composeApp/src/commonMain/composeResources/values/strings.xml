@@ -153,7 +153,7 @@
     <string name="referral_wallet_header">YOUR WALLET</string>
     <string name="referral_coins_label">coins</string>
     <string name="referral_in_pocket_format">= ₹%1$d in your pocket</string>
-    <string name="referral_gold_coins_desc">Gold coins stack</string>
+    <string name="referral_gold_coins_desc">Coins stack</string>
     <string name="referral_available_to_withdraw">Available to withdraw</string>
     <string name="referral_more_to_withdraw_format">₹%1$d more to withdraw</string>
     <string name="referral_lifetime_earned">LIFETIME EARNED</string>
@@ -378,7 +378,19 @@
     <string name="gold_purchasing_power_explanation">Purchasing power equivalent based on historical gold prices.</string>
     <string name="silver_purchasing_power_explanation">Purchasing power equivalent based on historical silver prices.</string>
     <string name="share_pyllar">Share Pyllar</string>
-    <string name="share_message">Gold, Silver &amp; much more starting at ₹101! ✨\n\nSmall daily steps ➡️ Big rewards. Join me and build a consistent saving habit for your goals with Pyllar.\n\nStart today: https://pyllar.in/download.html</string>
+    <string name="share_message">Silver &amp; much more starting at ₹101! ✨\n\nSmall daily steps ➡️ Big rewards. Join me and build a consistent saving habit for your goals with Pyllar.\n\nStart today: https://pyllar.in/download.html</string>
+    <string name="share_message_lumpsum">I just invested ₹%1$s in %2$s on Pyllar! ✨ Helping me grow my wealth for my goals. It\'s AMFI registered and super easy to use. Join me today: pyllar.in/download.html</string>
+    <string name="share_card_investment_types">SILVER · SAVINGS</string>
+    <string name="share_card_from_format">From %1$s</string>
+    <string name="share_card_start_from_label">START FROM</string>
+    <string name="share_card_amount_value_21">₹101</string>
+    <string name="share_card_a_day_label">a day</string>
+    <string name="share_card_no_gst">No GST</string>
+    <string name="share_card_every_day_subtitle">Help them save a little of it — \njust ₹101/day.</string>
+    <string name="share_card_install_now">Share Pyllar with them</string>
+    <string name="share_card_promotion_footer">AMFI registered · pyllar.in · ARN-341847</string>
+    <string name="share_card_amount_21">Your family &amp; friends work hard every day.</string>
+    <string name="share_promotion_message">Been using Pyllar Money — saving silver &amp; smart savings daily, just ₹101. No GST, no lock-in. \nTry it 👉 pyllar.in/download</string>
     <string name="content_description_share">Share</string>
     <string name="unable_to_select_goal">Unable to select goal. Please try again.</string>
     <string name="something_went_wrong">Something went wrong. Please try again.</string>

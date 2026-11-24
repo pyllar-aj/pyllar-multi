@@ -90,6 +90,8 @@ interface PlatformActions {
     fun openInBrowser(url: String, onResult: ((Boolean) -> Unit)? = null): Boolean
     fun openUpiUrl(url: String, packageName: String? = null)
     fun shareText(text: String, title: String = "Share")
+    fun shareImage(imageBytes: ByteArray, text: String? = null, title: String = "Share")
+    fun shareImageToWhatsApp(imageBytes: ByteArray, message: String)
     fun openWhatsApp(phoneNumber: String, message: String)
     fun getInstalledUpiApps(): List<UpiAppInfo>
     fun openAppSettings()

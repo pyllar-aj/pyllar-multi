@@ -407,10 +407,11 @@ fun AdditionalKycScreenV2(
                     Text("Back", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AKV2LinkGreen)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val defaultShareText = stringResource(Res.string.share_message)
                     IconButton(
                         onClick = {
                             PlatformAnalyticsLogger.logEvent("share_app_clicked", mapOf("screen_name" to "AdditionalKyc", "screen_version" to "v4"))
-                            platformActions.shareText("Gold, Silver & much more starting at ₹21! ✨\n\nSmall daily steps ➡️ Big rewards. Join me and build a consistent saving habit for your goals with Pyllar.\n\nStart today: https://pyllar.in/download.html", "Share Pyllar")
+                            platformActions.shareText(defaultShareText, "Share Pyllar")
                         },
                         modifier = Modifier.size(28.dp)
                     ) {

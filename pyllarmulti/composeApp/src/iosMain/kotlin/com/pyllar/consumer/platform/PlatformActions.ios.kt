@@ -11,6 +11,12 @@ import platform.UIKit.UIViewController
 import platform.Foundation.NSURLComponents
 import platform.Foundation.NSURLQueryItem
 import platform.UIKit.UIWindow
+import platform.UIKit.UIImage
+import platform.Foundation.NSData
+import platform.Foundation.dataWithBytes
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import com.pyllar.consumer.util.platformLog
@@ -93,6 +99,40 @@ class IosPlatformActions : PlatformActions {
         
         val rootViewController = getRootViewController()
         rootViewController?.presentViewController(activityController, animated = true, completion = null)
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    override fun shareImage(imageBytes: ByteArray, text: String?, title: String) {
+        if (imageBytes.isEmpty()) {
+            if (!text.isNullOrBlank()) {
+                shareText(text, title)
+            }
+            return
+        }
+        val nsData = imageBytes.usePinned { pinned ->
+            NSData.dataWithBytes(pinned.addressOf(0), imageBytes.size.toULong())
+        }
+        val uiImage = UIImage.imageWithData(nsData)
+        if (uiImage == null) {
+            if (!text.isNullOrBlank()) {
+                shareText(text, title)
+            }
+            return
+        }
+        val items = mutableListOf<Any>(uiImage)
+        if (!text.isNullOrBlank()) {
+            items.add(text)
+        }
+        val activityController = UIActivityViewController(
+            activityItems = items,
+            applicationActivities = null
+        )
+        val rootViewController = getRootViewController()
+        rootViewController?.presentViewController(activityController, animated = true, completion = null)
+    }
+
+    override fun shareImageToWhatsApp(imageBytes: ByteArray, message: String) {
+        shareImage(imageBytes, message, "Share with WhatsApp")
     }
 
     override fun openWhatsApp(phoneNumber: String, message: String) {

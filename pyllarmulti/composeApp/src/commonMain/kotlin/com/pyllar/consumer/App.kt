@@ -30,6 +30,9 @@ import com.pyllar.consumer.data.local.KeyValueConstants
 import com.pyllar.consumer.util.Resource
 import com.pyllar.consumer.util.platformLog
 import org.koin.compose.koinInject
+import org.jetbrains.compose.resources.stringResource
+import pyllar.composeapp.generated.resources.Res
+import pyllar.composeapp.generated.resources.*
 import com.pyllar.consumer.platform.PlatformActions
 import androidx.compose.ui.platform.LocalUriHandler
 import com.pyllar.consumer.analytics.PlatformAnalyticsLogger
@@ -1178,21 +1181,46 @@ fun App() {
                 val referralVm: ReferralViewModel = koinInject()
                 val uiState by referralVm.uiState.collectAsState()
                 val platformActions: PlatformActions = koinInject()
+                val promoMessageTemplate = stringResource(Res.string.share_promotion_message)
+
+                val resolveReferralText = {
+                    val fallbackLink = uiState.shareUrl.ifBlank {
+                        if (uiState.referralCode.isNotBlank()) "https://pyllar.in/download?code=${uiState.referralCode}" else "https://pyllar.in/download"
+                    }
+                    val codeSuffix = if (uiState.referralCode.isNotBlank() && !fallbackLink.contains(uiState.referralCode)) {
+                        "\nUse code: ${uiState.referralCode}"
+                    } else ""
+
+                    if (uiState.shareMessage.isNotBlank() &&
+                        !uiState.shareMessage.contains("Gold", ignoreCase = true) &&
+                        !uiState.shareMessage.contains("₹21") &&
+                        !uiState.shareMessage.contains("₹54")
+                    ) {
+                        uiState.shareMessage
+                    } else {
+                        promoMessageTemplate.replace("pyllar.in/download", fallbackLink) + codeSuffix
+                    }
+                }
+
                 ReferralScreen(
                     userId = screen.userId,
                     uiState = uiState,
                     onBackClick = { navigateBack() },
-                    onShareClick = {
-                        val text = uiState.shareMessage.ifBlank {
-                            "Join me on Pyllar! Use code ${uiState.referralCode} to start your daily savings. ${uiState.shareUrl}"
+                    onShareClick = { imageBytes ->
+                        val text = resolveReferralText()
+                        if (imageBytes != null) {
+                            platformActions.shareImage(imageBytes, text, "Invite a friend")
+                        } else {
+                            platformActions.shareText(text, "Invite a friend")
                         }
-                        platformActions.shareText(text, "Invite a friend")
                     },
-                    onWhatsAppShareClick = {
-                        val text = uiState.shareMessage.ifBlank {
-                            "Join me on Pyllar! Use code ${uiState.referralCode} to start your daily savings. ${uiState.shareUrl}"
+                    onWhatsAppShareClick = { imageBytes ->
+                        val text = resolveReferralText()
+                        if (imageBytes != null) {
+                            platformActions.shareImageToWhatsApp(imageBytes, text)
+                        } else {
+                            platformActions.openWhatsApp("", text)
                         }
-                        platformActions.openWhatsApp("", text)
                     },
                     onWithdrawClick = { amount ->
                         referralVm.requestRedemption(amount)

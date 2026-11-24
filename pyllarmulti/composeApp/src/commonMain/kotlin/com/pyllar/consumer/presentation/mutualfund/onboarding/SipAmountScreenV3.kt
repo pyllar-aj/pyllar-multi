@@ -548,9 +548,9 @@ fun SipAmountScreenV3(
                     }
                 },
                 actions = {
+                    val defaultShareText = stringResource(Res.string.share_message)
                     IconButton(onClick = {
-                        val shareText = "Gold, Silver & much more starting at ₹101! ✨\n\nSmall daily steps ➡️ Big rewards. Join me and build a consistent saving habit for your goals with Pyllar.\n\nStart today: https://pyllar.in/download.html"
-                        platformActions.shareText(shareText)
+                        platformActions.shareText(defaultShareText)
                     }) {
                         Icon(Icons.Default.Share, contentDescription = stringResource(Res.string.content_description_share_icon), tint = MaterialTheme.colorScheme.primary)
                     }
