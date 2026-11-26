@@ -1206,21 +1206,21 @@ fun App() {
                     userId = screen.userId,
                     uiState = uiState,
                     onBackClick = { navigateBack() },
-                    onShareClick = { imageBytes ->
+                    onShareClick = {
                         val text = resolveReferralText()
-                        if (imageBytes != null) {
-                            platformActions.shareImage(imageBytes, text, "Invite a friend")
-                        } else {
-                            platformActions.shareText(text, "Invite a friend")
-                        }
+                        platformActions.shareReferral(
+                            referralCode = uiState.referralCode,
+                            text = text,
+                            toWhatsApp = false
+                        )
                     },
-                    onWhatsAppShareClick = { imageBytes ->
+                    onWhatsAppShareClick = {
                         val text = resolveReferralText()
-                        if (imageBytes != null) {
-                            platformActions.shareImageToWhatsApp(imageBytes, text)
-                        } else {
-                            platformActions.openWhatsApp("", text)
-                        }
+                        platformActions.shareReferral(
+                            referralCode = uiState.referralCode,
+                            text = text,
+                            toWhatsApp = true
+                        )
                     },
                     onWithdrawClick = { amount ->
                         referralVm.requestRedemption(amount)

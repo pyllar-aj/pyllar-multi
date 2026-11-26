@@ -23,8 +23,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -56,9 +58,6 @@ import androidx.compose.foundation.text.ClickableText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import com.pyllar.consumer.platform.PlatformImage
 import com.pyllar.consumer.platform.PlatformActions
 import com.pyllar.consumer.analytics.PlatformAnalyticsLogger
 import org.jetbrains.compose.resources.painterResource
@@ -103,8 +102,8 @@ fun ReferralScreen(
     userId: String,
     uiState: ReferralUiState,
     onBackClick: () -> Unit,
-    onShareClick: (ByteArray?) -> Unit = {},
-    onWhatsAppShareClick: (ByteArray?) -> Unit = {},
+    onShareClick: () -> Unit = {},
+    onWhatsAppShareClick: () -> Unit = {},
     onWithdrawClick: (Int) -> Unit = {},
     onDismissSuccessMessage: () -> Unit = {},
     onDismissErrorMessage: () -> Unit = {},
@@ -112,8 +111,6 @@ fun ReferralScreen(
 ) {
     val clipboardManager = LocalClipboardManager.current
     val platformActions: PlatformActions = koinInject()
-    val coroutineScope = rememberCoroutineScope()
-    var shareCardCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     var showExplainerSheet by remember { mutableStateOf(false) }
     var showWithdrawConfirmSheet by remember { mutableStateOf(false) }
@@ -331,9 +328,6 @@ fun ReferralScreen(
                                 onCopyClick = { code ->
                                     PlatformAnalyticsLogger.logEvent("referral_code_copied", mapOf("code" to code))
                                     showCopiedToast = true
-                                },
-                                onCardCoordinatesChanged = { coords ->
-                                    shareCardCoordinates = coords
                                 }
                             )
                         }
@@ -398,10 +392,7 @@ fun ReferralScreen(
                         Button(
                             onClick = {
                                 PlatformAnalyticsLogger.logEvent("referral_share_tapped", mapOf("channel" to "general"))
-                                coroutineScope.launch {
-                                    val bytes = shareCardCoordinates?.let { PlatformImage.captureToPng(it) }
-                                    onShareClick(bytes)
-                                }
+                                onShareClick()
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = primaryGreen),
@@ -678,6 +669,13 @@ fun ReferralScreen(
                                 }
                             }
                         }
+
+                        Text(
+                            text = stringResource(Res.string.referral_withdraw_limit_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textGray,
+                            textAlign = TextAlign.Center
+                        )
 
                         Button(
                             onClick = {
@@ -1549,16 +1547,13 @@ fun ShareLinkBox(
     accentGoldLight: Color,
     textDark: Color,
     textGray: Color,
-    onShareClick: (ByteArray?) -> Unit = {},
-    onWhatsAppShareClick: (ByteArray?) -> Unit = {},
+    onShareClick: () -> Unit = {},
+    onWhatsAppShareClick: () -> Unit = {},
     shareUrl: String = "",
     shareMessage: String = "",
-    onCopyClick: (String) -> Unit = {},
-    onCardCoordinatesChanged: (LayoutCoordinates) -> Unit = {}
+    onCopyClick: (String) -> Unit = {}
 ) {
     val clipboardManager = LocalClipboardManager.current
-    val coroutineScope = rememberCoroutineScope()
-    var localCardCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val linkText = shareUrl.ifBlank { "pyllar.in/refer?code=$referralCode" }
 
     Card(
@@ -1649,23 +1644,6 @@ fun ShareLinkBox(
                 }
             }
 
-            // Visual Referral Share Card Preview
-            ReferralShareCard(
-                referralCode = referralCode,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onGloballyPositioned { coordinates ->
-                        localCardCoordinates = coordinates
-                        onCardCoordinatesChanged(coordinates)
-                    },
-                onClick = {
-                    coroutineScope.launch {
-                        val bytes = localCardCoordinates?.let { PlatformImage.captureToPng(it) }
-                        onShareClick(bytes)
-                    }
-                }
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1673,10 +1651,7 @@ fun ShareLinkBox(
                 Button(
                     onClick = {
                         PlatformAnalyticsLogger.logEvent("referral_share_tapped", mapOf("channel" to "whatsapp"))
-                        coroutineScope.launch {
-                            val bytes = localCardCoordinates?.let { PlatformImage.captureToPng(it) }
-                            onWhatsAppShareClick(bytes)
-                        }
+                        onWhatsAppShareClick()
                     },
                     modifier = Modifier.weight(1.5f),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)), 
@@ -1693,10 +1668,7 @@ fun ShareLinkBox(
                 OutlinedButton(
                     onClick = {
                         PlatformAnalyticsLogger.logEvent("referral_share_tapped", mapOf("channel" to "general"))
-                        coroutineScope.launch {
-                            val bytes = localCardCoordinates?.let { PlatformImage.captureToPng(it) }
-                            onShareClick(bytes)
-                        }
+                        onShareClick()
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
@@ -2006,41 +1978,50 @@ fun WithdrawalHistorySection(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "₹${log.amount}",
+                                    text = "${log.amount} coins",
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                                     color = textDark
                                 )
-                                Text(
-                                    text = stringResource(Res.string.referral_withdrawn_history_label),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = textGray
-                                )
                             }
                             Spacer(modifier = Modifier.height(2.dp))
+                            val detail = buildString {
+                                if (log.bankDetails.isNotBlank()) append(log.bankDetails)
+                                if (log.date.isNotBlank()) {
+                                    if (isNotEmpty()) append(" · ")
+                                    append(log.date)
+                                }
+                                if (isEmpty()) append("Pending payout")
+                            }
                             Text(
-                                text = "${log.bankDetails} · ${log.date}",
+                                text = detail,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = textGray
                             )
                         }
 
+                        val (pillBg, pillContent, pillIcon) = when (log.status) {
+                            "Done"       -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), Icons.Default.Check)
+                            "Failed"     -> Triple(Color(0xFFFFEBEE), Color(0xFFC62828), Icons.Default.Close)
+                            "Processing" -> Triple(Color(0xFFE3F2FD), Color(0xFF1565C0), Icons.Default.Refresh)
+                            else         -> Triple(Color(0xFFFFF8E1), Color(0xFF795548), Icons.Default.Info)
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
-                                .background(Color(0xFFE8F5E9), shape = RoundedCornerShape(8.dp))
+                                .background(pillBg, shape = RoundedCornerShape(8.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = stringResource(Res.string.referral_status_done),
-                                tint = Color(0xFF2E7D32),
+                                imageVector = pillIcon,
+                                contentDescription = log.status,
+                                tint = pillContent,
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
                                 text = log.status,
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF2E7D32)
+                                color = pillContent
                             )
                         }
                     }

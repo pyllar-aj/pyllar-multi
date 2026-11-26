@@ -92,6 +92,7 @@ interface PlatformActions {
     fun shareText(text: String, title: String = "Share")
     fun shareImage(imageBytes: ByteArray, text: String? = null, title: String = "Share")
     fun shareImageToWhatsApp(imageBytes: ByteArray, message: String)
+    fun shareReferral(referralCode: String, text: String, toWhatsApp: Boolean)
     fun openWhatsApp(phoneNumber: String, message: String)
     fun getInstalledUpiApps(): List<UpiAppInfo>
     fun openAppSettings()

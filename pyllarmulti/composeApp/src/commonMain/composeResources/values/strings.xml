@@ -173,7 +173,7 @@
 
     <string name="referral_step1_detailed_title">Share your link</string>
     <string name="referral_step1_detailed_desc">Tap "Share on WhatsApp" — your unique referral link is sent. Your friend doesn't need to type a code; it's already attached.</string>
-    <string name="referral_step2_detailed_title">They install &amp; start a SIP</string>
+    <string name="referral_step2_detailed_title">They install &amp; start a investment habit.</string>
     <string name="referral_step2_detailed_desc">They install Pyllar using your link, complete setup, and start any daily SIP.</string>
     <string name="referral_step3_detailed_title">They earn the 7-day streak badge</string>
     <string name="referral_step3_detailed_desc">Your friend needs to maintain a 7-day investment streak to earn the badge. If they pause, cancel, or miss an investment, the streak resets and starts over.</string>
@@ -232,6 +232,7 @@
     <string name="referral_withdrawing_label">Withdrawing</string>
     <string name="referral_minus_coins_format">-%1$d coins</string>
     <string name="referral_balance_left">Balance left</string>
+    <string name="referral_withdraw_limit_note">Withdrawals are limited to once per calendar month.</string>
     <string name="referral_btn_confirm_withdrawal">Confirm Withdrawal</string>
     <string name="referral_btn_cancel">Cancel</string>
 
@@ -247,7 +248,7 @@
     <string name="referral_faq_q4">When do I receive my referral reward?</string>
     <string name="referral_faq_a4">You receive 100 coins once your friend earns the 7-day streak badge.</string>
     <string name="referral_faq_q5">How do I use or withdraw my coins?</string>
-    <string name="referral_faq_a5">Coins are added to your Pyllar wallet. 100 coins = ₹100, and they can be redeemed according to wallet redemption rules.</string>
+    <string name="referral_faq_a5">Coins can be withdrawn to your bank account in multiples of ₹1,000, up to once per calendar month.</string>
     <string name="referral_faq_q6">Is there a limit to how many friends I can invite?</string>
     <string name="referral_faq_a6">No. You can invite as many friends as you want and earn rewards for each eligible referral.</string>
     <string name="referral_faq_tc_prefix">Read our </string>

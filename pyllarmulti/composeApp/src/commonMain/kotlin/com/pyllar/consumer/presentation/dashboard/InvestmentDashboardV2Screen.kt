@@ -489,9 +489,7 @@ fun InvestmentDashboardV2Screen(
                                     hasNoFolioAllocated
 
                             val banners = resolveDashboardBanners(
-//                                serverBanners = dashboardState.banners,
-                                serverBanners = DEFAULT_DASHBOARD_BANNERS +
-                                    listOfNotNull("loans_new".takeIf { it in dashboardState.banners }),
+                                serverBanners = dashboardState.banners,
                                 referralEnabled = dashboardState.referralEnabled,
                                 hasMilestone = dashboardState.hasFirstMilestone,
                                 milestoneMessage = dashboardState.milestoneMessage,

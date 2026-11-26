@@ -11,6 +11,10 @@ import com.pyllar.consumer.util.Log
 import android.app.Activity
 import android.content.ContextWrapper
 import com.google.android.play.core.review.ReviewManagerFactory
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Parcelable
+import com.pyllar.consumer.presentation.referral.ReferralCardDrawer
 import com.pyllar.consumer.analytics.AnalyticsLogger
 
 
@@ -125,7 +129,7 @@ class AndroidPlatformActions(private val context: Context) : PlatformActions {
         }
         try {
             val imagesDir = java.io.File(context.cacheDir, "images").apply { mkdirs() }
-            val imageFile = java.io.File(imagesDir, "referral_card_${System.currentTimeMillis()}.png")
+            val imageFile = java.io.File(imagesDir, "share_img_${System.currentTimeMillis()}.png")
             imageFile.writeBytes(imageBytes)
             val uri = androidx.core.content.FileProvider.getUriForFile(
                 context,
@@ -144,7 +148,7 @@ class AndroidPlatformActions(private val context: Context) : PlatformActions {
                 context.startActivity(shareIntent)
             } catch (e: Exception) {
                 try {
-                    shareIntent.setPackage("com.whatsapp.w4b") // WhatsApp Business fallback
+                    shareIntent.setPackage("com.whatsapp.w4b")
                     context.startActivity(shareIntent)
                 } catch (ex: Exception) {
                     shareImage(imageBytes, message, "Share with WhatsApp")
@@ -154,6 +158,75 @@ class AndroidPlatformActions(private val context: Context) : PlatformActions {
             Log.e("AndroidPlatformActions", "Failed to share image to WhatsApp", e)
             openWhatsApp("", message)
         }
+    }
+
+    override fun shareReferral(referralCode: String, text: String, toWhatsApp: Boolean) {
+        try {
+            val imageUri = createReferralShareCardImageUri(referralCode)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                if (imageUri != null) {
+                    type = "image/*"
+                    putExtra(Intent.EXTRA_STREAM, imageUri as Parcelable)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } else {
+                    type = "text/plain"
+                }
+                putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (toWhatsApp) {
+                    setPackage("com.whatsapp")
+                }
+            }
+            if (toWhatsApp) {
+                try {
+                    context.startActivity(intent)
+                } catch (e: Exception) {
+                    try {
+                        intent.setPackage("com.whatsapp.w4b") // WhatsApp Business fallback
+                        context.startActivity(intent)
+                    } catch (ex: Exception) {
+                        intent.setPackage(null)
+                        context.startActivity(Intent.createChooser(intent, "Invite a friend").apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        })
+                    }
+                }
+            } else {
+                context.startActivity(Intent.createChooser(intent, "Invite a friend").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            }
+        } catch (e: Exception) {
+            Log.e("AndroidPlatformActions", "Failed to share referral", e)
+            if (toWhatsApp) {
+                openWhatsApp("", text)
+            } else {
+                shareText(text, "Invite a friend")
+            }
+        }
+    }
+
+    private fun createReferralShareCardImageUri(referralCode: String): Uri? {
+        return runCatching {
+            val widthPx = 1080
+            val heightPx = 640
+            val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+
+            ReferralCardDrawer.drawCard(context, canvas, widthPx, heightPx, referralCode)
+
+            val imagesDir = java.io.File(context.cacheDir, "images").apply { mkdirs() }
+            val imageFile = java.io.File(imagesDir, "referral_card_${System.currentTimeMillis()}.png")
+            java.io.FileOutputStream(imageFile).use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+
+            androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                imageFile
+            )
+        }.getOrNull()
     }
 
     override fun openWhatsApp(phoneNumber: String, message: String) {

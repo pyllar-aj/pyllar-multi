@@ -20,6 +20,7 @@ import kotlinx.cinterop.usePinned
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import com.pyllar.consumer.util.platformLog
+import com.pyllar.consumer.presentation.referral.IosReferralCardDrawer
 
 class IosPlatformActions : PlatformActions {
 
@@ -133,6 +134,28 @@ class IosPlatformActions : PlatformActions {
 
     override fun shareImageToWhatsApp(imageBytes: ByteArray, message: String) {
         shareImage(imageBytes, message, "Share with WhatsApp")
+    }
+
+    override fun shareReferral(referralCode: String, text: String, toWhatsApp: Boolean) {
+        val uiImage = IosReferralCardDrawer.createCardImage(referralCode)
+        if (uiImage != null) {
+            val items = mutableListOf<Any>(uiImage)
+            if (text.isNotBlank()) {
+                items.add(text)
+            }
+            val activityController = UIActivityViewController(
+                activityItems = items,
+                applicationActivities = null
+            )
+            val rootViewController = getRootViewController()
+            rootViewController?.presentViewController(activityController, animated = true, completion = null)
+        } else {
+            if (toWhatsApp) {
+                openWhatsApp("", text)
+            } else {
+                shareText(text, "Invite a friend")
+            }
+        }
     }
 
     override fun openWhatsApp(phoneNumber: String, message: String) {
