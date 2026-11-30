@@ -959,5 +959,19 @@
     <string name="kyc_cams_in_progress_hint">Your CAMS KYC is in progress. You can wait for it, or verify with another method. The status will be updated within 2 days.</string>
     <string name="kyc_cams_unavailable">CAMS KYC is not available right now. Please try DigiLocker or try again later.</string>
     <string name="kyc_try_another_method">Try another KYC method</string>
+
+    <!-- Initial Dashboard V3 Setup Timeline -->
+    <string name="timeline_step_signup_title">Sign up</string>
+    <string name="timeline_step_signup_subtitle">Phone number verified</string>
+    <string name="timeline_step_setup_account_title">Set up your account</string>
+    <string name="timeline_step_setup_account_subtitle">A few quick details · about 2 min</string>
+    <string name="timeline_step_link_bank_title">Link your bank</string>
+    <string name="timeline_step_link_bank_subtitle">For your daily autopay · about 1 min</string>
+    <string name="timeline_step_start_sip_title">Start your first SIP</string>
+    <string name="timeline_step_start_sip_subtitle">Pick a goal, from ₹101/day</string>
+    <string name="sip_label">SIP</string>
+    <string name="logout">Logout</string>
+    <string name="logout_from_this_device">Are you sure you want to log out from this device?</string>
+    <string name="content_description_logout">Logout</string>
 </resources>
 
