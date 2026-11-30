@@ -848,7 +848,7 @@ fun App() {
                 )
             }
             is Screen.InitialDashboard -> {
-                InitialDashboardScreenV2(
+                InitialDashboardScreenV3(
                     userId = screen.userId,
                     onNavigateToOnboarding = { goalId, userId ->
                         scope.launch {
