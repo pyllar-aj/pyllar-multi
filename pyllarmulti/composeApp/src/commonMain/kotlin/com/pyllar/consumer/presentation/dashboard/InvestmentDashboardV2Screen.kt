@@ -480,6 +480,7 @@ fun InvestmentDashboardV2Screen(
                         ) {
                             val goldGoal = dashboardState.primaryGoals.firstOrNull { it.category.equals("GOLD", ignoreCase = true) }
                             val silverGoal = dashboardState.primaryGoals.firstOrNull { it.category.equals("SILVER", ignoreCase = true) }
+                            val hasActiveGoldGoal = goldGoal != null
                             val allGoalsZeroValue = dashboardState.primaryGoals.all { it.currentValue <= 0.0 }
                             val hasNoFolioAllocated = dashboardState.primaryGoals.all { it.folioNo.isNullOrBlank() } &&
                                     dashboardState.fundDetails.all { it.folioNo.isNullOrBlank() } &&
@@ -488,12 +489,20 @@ fun InvestmentDashboardV2Screen(
                                     allGoalsZeroValue &&
                                     hasNoFolioAllocated
 
+                            val serverBanners = DEFAULT_DASHBOARD_BANNERS.filterNot {
+                                it == "referral" || it == "loans_new" || (it == "gold" && !hasActiveGoldGoal)
+                            } + listOfNotNull(
+                                "referral".takeIf { it in dashboardState.banners || dashboardState.referralEnabled },
+                                "loans_new".takeIf { it in dashboardState.banners }
+                            )
+
                             val banners = resolveDashboardBanners(
-                                serverBanners = dashboardState.banners,
+                                serverBanners = serverBanners,
                                 referralEnabled = dashboardState.referralEnabled,
                                 hasMilestone = dashboardState.hasFirstMilestone,
                                 milestoneMessage = dashboardState.milestoneMessage,
-                                isFirstTimeSipPending = isFirstTimeSipPending
+                                isFirstTimeSipPending = isFirstTimeSipPending,
+                                hasActiveGoldGoal = hasActiveGoldGoal
                             )
                             val pageCount = banners.size.coerceAtMost(6)
                             val pagerState = key(pageCount) { rememberPagerState(initialPage = 0) { pageCount } }
@@ -531,21 +540,21 @@ fun InvestmentDashboardV2Screen(
                                     val goldUnitsText = if (goldUnits != null && goldUnits > 0) {
                                         formatWeight(
                                             value = goldUnits,
-                                            mgSuffix = stringResource(Res.string.mg_label),
-                                            gSuffix = stringResource(Res.string.g_label)
+                                            mgSuffix = "mg",
+                                            gSuffix = "g"
                                         )
                                     } else {
-                                        "0 g"
+                                        "0g"
                                     }
                                     val silverUnits = silverGoal?.unitsInGm
                                     val silverUnitsText = if (silverUnits != null && silverUnits > 0) {
                                         formatWeight(
                                             value = silverUnits,
-                                            mgSuffix = stringResource(Res.string.mg_label),
-                                            gSuffix = stringResource(Res.string.g_label)
+                                            mgSuffix = "mg",
+                                            gSuffix = "g"
                                         )
                                     } else {
-                                        "0 g"
+                                        "0g"
                                     }
 
                                     Card(
@@ -558,14 +567,21 @@ fun InvestmentDashboardV2Screen(
                                                     if (target > 0) listState.animateScrollToItem(target, scrollOffset = scrollOffsetPx)
                                                 }
                                             },
-                                        shape = RoundedCornerShape(16.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                                        shape = RoundedCornerShape(20.dp),
+                                        border = BorderStroke(1.dp, Color(0xFFDECFA0)),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF8F2)),
                                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .border(1.dp, Color(0xFFF0EEE9), RoundedCornerShape(16.dp))
+                                                .background(
+                                                    Brush.linearGradient(
+                                                        colors = listOf(Color(0xFFFFFFFF), Color(0xFFFAF8F2)),
+                                                        start = Offset(0f, 0f),
+                                                        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+                                                    )
+                                                )
                                                 .padding(20.dp)
                                         ) {
                                             Column(
@@ -576,34 +592,32 @@ fun InvestmentDashboardV2Screen(
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
+                                                    verticalAlignment = Alignment.Top
                                                 ) {
                                                     Column(
-                                                        modifier = Modifier.weight(1f),
-                                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .padding(top = 4.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                                     ) {
                                                         Text(
                                                             text = stringResource(Res.string.banner_total_value),
                                                             style = MaterialTheme.typography.labelSmall.copy(
                                                                 fontWeight = FontWeight.Bold,
-                                                                letterSpacing = 1.sp
+                                                                letterSpacing = 1.2.sp,
+                                                                fontSize = 12.sp
                                                             ),
-                                                            color = Color(0xFF8D6E3F)
+                                                            color = Color(0xFF7A6832)
                                                         )
 
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = "₹$formattedTotalValue",
-                                                                style = MaterialTheme.typography.headlineMedium.copy(
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    fontSize = 28.sp
-                                                                ),
-                                                                color = Color(0xFF0A2415)
-                                                            )
-                                                        }
+                                                        Text(
+                                                            text = "₹$formattedTotalValue",
+                                                            style = MaterialTheme.typography.headlineMedium.copy(
+                                                                fontWeight = FontWeight.Bold,
+                                                                fontSize = 30.sp
+                                                            ),
+                                                            color = Color(0xFF0A2218)
+                                                        )
                                                     }
 
                                                     // Right illustration: gold and silver bars
@@ -611,70 +625,82 @@ fun InvestmentDashboardV2Screen(
                                                         painter = painterResource(Res.drawable.gold_silver),
                                                         contentDescription = stringResource(Res.string.banner_gold_silver_holdings),
                                                         modifier = Modifier
-                                                            .size(120.dp)
-                                                            .padding(start = 8.dp),
+                                                            .size(125.dp)
+                                                            .offset(y = (-4).dp),
                                                         contentScale = ContentScale.Fit
                                                     )
                                                 }
 
-                                                // Full-width chips row at the bottom
+                                                // Chips row at the bottom
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    // Gold chip
-                                                    Surface(
-                                                        shape = RoundedCornerShape(50),
-                                                        color = Color(0xFFFFF9E6),
-                                                        border = BorderStroke(1.dp, Color(0xFFE8D49E)),
-                                                        modifier = Modifier.then(if (goldGoal != null) Modifier.clickable { onGoldClick() } else Modifier)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    // Gold chip - only if active gold goal
+                                                    if (hasActiveGoldGoal) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(50))
+                                                                .background(Color(0xFF092215))
+                                                                .then(if (goldGoal != null) Modifier.clickable { onGoldClick() } else Modifier)
+                                                                .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
                                                         ) {
-                                                            Image(
-                                                                painter = painterResource(Res.drawable.goldbar_icon),
-                                                                contentDescription = null,
-                                                                modifier = Modifier.size(18.dp),
-                                                                contentScale = ContentScale.Fit
-                                                            )
-                                                            Text(
-                                                                text = stringResource(Res.string.banner_gold_units, goldUnitsText),
-                                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                                    fontWeight = FontWeight.Bold
-                                                                ),
-                                                                color = Color(0xFF6A4C00)
-                                                            )
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                            ) {
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .size(18.dp)
+                                                                        .clip(CircleShape)
+                                                                        .background(
+                                                                            Brush.linearGradient(
+                                                                                colors = listOf(Color(0xFFE8C766), Color(0xFFC99B36))
+                                                                            )
+                                                                        )
+                                                                )
+                                                                Text(
+                                                                    text = stringResource(Res.string.banner_gold_units, goldUnitsText),
+                                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                                        fontWeight = FontWeight.SemiBold,
+                                                                        fontSize = 12.sp
+                                                                    ),
+                                                                    color = Color.White
+                                                                )
+                                                            }
                                                         }
                                                     }
 
                                                     // Silver chip
-                                                    Surface(
-                                                        shape = RoundedCornerShape(50),
-                                                        color = Color(0xFFF7F8F9),
-                                                        border = BorderStroke(1.dp, Color(0xFFD6DBDE)),
-                                                        modifier = Modifier.clickable { onSilverClick() }
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(50))
+                                                            .background(Color(0xFF092215))
+                                                            .clickable { onSilverClick() }
+                                                            .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
                                                     ) {
                                                         Row(
-                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                                             verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                                         ) {
-                                                            Image(
-                                                                painter = painterResource(Res.drawable.silver_icon),
-                                                                contentDescription = null,
-                                                                modifier = Modifier.size(18.dp),
-                                                                contentScale = ContentScale.Fit
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(18.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(
+                                                                        Brush.linearGradient(
+                                                                            colors = listOf(Color(0xFFD8D7DC), Color(0xFFB0B3BE))
+                                                                        )
+                                                                    )
                                                             )
                                                             Text(
                                                                 text = stringResource(Res.string.banner_silver_units, silverUnitsText),
                                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                                    fontWeight = FontWeight.Bold
+                                                                    fontWeight = FontWeight.SemiBold,
+                                                                    fontSize = 12.sp
                                                                 ),
-                                                                color = Color(0xFF4A5568)
+                                                                color = Color.White
                                                             )
                                                         }
                                                     }
@@ -6286,14 +6312,20 @@ fun resolveDashboardBanners(
     referralEnabled: Boolean,
     hasMilestone: Boolean,
     milestoneMessage: String,
-    isFirstTimeSipPending: Boolean
+    isFirstTimeSipPending: Boolean,
+    hasActiveGoldGoal: Boolean = true
 ): List<String> = buildList {
     if (isFirstTimeSipPending) {
         add("SIP_SUCCESS")
     }
     serverBanners.forEach { bannerId ->
         when (bannerId) {
-            "gold" -> add("GOLD_CARD")
+            "total", "total_value" -> add("TOTAL_VALUE")
+            "gold" -> {
+                if (hasActiveGoldGoal) {
+                    add("GOLD_CARD")
+                }
+            }
             "silver" -> add("SILVER_CARD")
             "loans_new" -> add("LOANS_CARD")
             "referral" -> add("REFER_A_FRIEND")
@@ -6302,7 +6334,6 @@ fun resolveDashboardBanners(
                     add("MILESTONE")
                 }
             }
-//            "total" -> add("TOTAL_VALUE")
         }
     }
 //    if (!contains("TOTAL_VALUE")) {
